@@ -96,6 +96,26 @@ int mb_build_write_single_reg(uint8_t *buf, size_t buflen, uint16_t tid,
     return (MB_READ_REQ_LEN);
 }
 
+int mb_build_write_single_coil(uint8_t *buf, size_t buflen, uint16_t tid,
+                               uint8_t uid, uint16_t addr, int on){
+    if (buf == NULL || buflen < MB_READ_REQ_LEN) {return -1;}
+    const uint16_t pdu_len = 1+1+2+2;
+    const uint16_t value = on ? 0xFF00 : 0x0000; //the only two values the spec allows
+    buf[0] = (uint8_t)(tid>>8);
+    buf[1] = (uint8_t)(tid & 0xff);
+    buf[2] = 0;
+    buf[3] = 0;
+    buf[4] =(uint8_t)(pdu_len>>8);//length
+    buf[5] =(uint8_t)(pdu_len & 0xff);
+    buf[6] = (uint8_t)(uid);
+    buf[7] = MB_FC_WRITE_SINGLE_COIL; //0x05
+    buf[8] = (uint8_t)(addr >> 8);
+    buf[9] =(uint8_t)(addr & 0xff);
+    buf[10] = (uint8_t)(value >> 8);
+    buf[11] = (uint8_t)(value & 0xff);
+    return (MB_READ_REQ_LEN);
+}
+
 const char *mb_function_name(uint8_t code) {
     switch (code & ~MB_FC_ERROR_BIT) {
         case MB_FC_READ_COILS: return "Read Coils";
