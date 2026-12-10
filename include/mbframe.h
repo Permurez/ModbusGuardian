@@ -90,6 +90,8 @@ int mb_parse_response_header(const uint8_t *buf, size_t len,
  */
 int mb_parse_frame(const uint8_t *buf, size_t len, MbFrame *out);
 
+/* Returns a readable name of a function code; the exception bit is ignored. */
+const char *mb_function_name(uint8_t code);
 
 #ifdef __cplusplus
 }

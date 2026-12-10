@@ -95,3 +95,17 @@ int mb_build_write_single_reg(uint8_t *buf, size_t buflen, uint16_t tid,
     buf[11] = (uint8_t)(value & 0xff);
     return (MB_READ_REQ_LEN);
 }
+
+const char *mb_function_name(uint8_t code) {
+    switch (code & ~MB_FC_ERROR_BIT) {
+        case MB_FC_READ_COILS: return "Read Coils";
+        case MB_FC_READ_DISCRETE_INPUTS: return "Read Discrete Inputs";
+        case MB_FC_READ_HOLDING_REGS: return "Read Holding Registers";
+        case MB_FC_READ_INPUT_REGS: return "Read Input Registers";
+        case MB_FC_WRITE_SINGLE_COIL: return "Write Single Coil";
+        case MB_FC_WRITE_SINGLE_REG: return "Write Single Register";
+        case MB_FC_WRITE_MULTIPLE_COILS: return "Write Multiple Coils";
+        case MB_FC_WRITE_MULTIPLE_REGS: return "Write Multiple Registers";
+        default: return "Unknown";
+    }
+}
