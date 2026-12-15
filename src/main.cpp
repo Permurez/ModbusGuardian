@@ -5,22 +5,10 @@
 #include "mbframe.h"
 #include "byte_order.h"
 #include "packet_parser.hpp"
- 
- 
-static const char* function_name(uint8_t code) {
-    switch (code & 0x7F) {
-        case MB_FC_READ_COILS: return "Read Coils";
-        case MB_FC_READ_DISCRETE_INPUTS: return "Read Discrete Inputs";
-        case MB_FC_READ_HOLDING_REGS: return "Read Holding Registers";
-        case MB_FC_READ_INPUT_REGS: return "Read Input Registers";
-        case MB_FC_WRITE_SINGLE_COIL: return "Write Single Coil";
-        case MB_FC_WRITE_SINGLE_REG: return "Write Single Register";
-        case MB_FC_WRITE_MULTIPLE_COILS: return "Write Multiple Coils";
-        case MB_FC_WRITE_MULTIPLE_REGS: return "Write Multiple Registers";
-        default: return "Unknown";
-    }
-}
- 
+#include "detection_rules.hpp"
+#include "alerts.hpp"
+
+
 // A request travels from the client to the server port.
 static bool is_request(const PacketInfo& info, int server_port) {
     return info.dst_port == server_port;
@@ -61,20 +49,26 @@ static void print_frame(const MbFrame& frame, bool is_request_frame) {
     std::cout << "Transaction ID: " << frame.transaction_id
               << " | Unit ID: " << static_cast<int>(frame.unit_id)
               << " | Function: " << static_cast<int>(frame.function_code)
-              << " (" << function_name(frame.function_code) << ")"
+              << " (" << mb_function_name(frame.function_code) << ")"
               << " | Data bytes: " << frame.data_len;
     if (is_request_frame && has_request_fields(frame)) print_request_fields(frame);
     std::cout << std::endl;
 }
  
+// Runs the detection rules on a request and reports what they find.
+static void check_request(const PacketInfo& info, const MbFrame& frame) {
+    if (const auto alert = check_write_request(frame)) report_alert(info, *alert);
+}
+
 // A single TCP segment can carry several Modbus frames.
-static void print_frames(const uint8_t* payload, size_t payload_len, bool is_request_frame) {
+static void handle_frames(const PacketInfo& info, bool is_request_frame) {
     size_t offset = 0;
-    while (offset < payload_len) {
+    while (offset < info.payload_len) {
         MbFrame frame;
-        const int size = mb_parse_frame(payload + offset, payload_len - offset, &frame);
+        const int size = mb_parse_frame(info.payload + offset, info.payload_len - offset, &frame);
         if (size <= 0) return;
         print_frame(frame, is_request_frame);
+        if (is_request_frame) check_request(info, frame);
         offset += static_cast<size_t>(size);
     }
 }
@@ -84,7 +78,7 @@ void packetHandler(u_char* user_data, const struct pcap_pkthdr* pkthdr, const u_
     if (!parse_packet(packet, pkthdr->caplen, info)) return;
     // user_data points to the server port (int) passed to pcap_loop in capture_packets.
     const int server_port = *reinterpret_cast<const int*>(user_data);
-    print_frames(info.payload, info.payload_len, is_request(info, server_port));
+    handle_frames(info, is_request(info, server_port));
 }
  
 // Opens a capture source (live interface or pcap file) based on the provided options.

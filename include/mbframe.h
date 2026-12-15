@@ -68,6 +68,9 @@ int mb_build_read_coils(uint8_t *buf, size_t buflen, uint16_t tid, uint8_t uid, 
 /* Build a Write Single Register (FC 06) request; the server echoes it back on success. */
 int mb_build_write_single_reg(uint8_t *buf, size_t buflen, uint16_t tid,
                               uint8_t uid, uint16_t addr, uint16_t value);
+/* Build a Write Single Coil (FC 05) request; on is sent as 0xFF00, off as 0x0000. */
+int mb_build_write_single_coil(uint8_t *buf, size_t buflen, uint16_t tid,
+                               uint8_t uid, uint16_t addr, int on);
 /**
  * Parse the MBAP header of a Modbus TCP response and extract key fields.
  *
@@ -90,6 +93,8 @@ int mb_parse_response_header(const uint8_t *buf, size_t len,
  */
 int mb_parse_frame(const uint8_t *buf, size_t len, MbFrame *out);
 
+/* Returns a readable name of a function code; the exception bit is ignored. */
+const char *mb_function_name(uint8_t code);
 
 #ifdef __cplusplus
 }

@@ -178,6 +178,45 @@ int main(void) {
     }
     printf("\n");
 
+    /* Write Single Coil (FC 05): switch coil 3 on. */
+    req_len = mb_build_write_single_coil(req, sizeof(req), 4, 1, 3, 1);
+    if (req_len < 0) {
+        fprintf(stderr, "mb_build_write_single_coil failed\n");
+        close(fd);
+        return 1;
+    }
+
+    if (send(fd, req, (size_t)req_len, 0) < 0) {
+        perror("send");
+        close(fd);
+        return 1;
+    }
+
+    if (recv_exact(fd, resp, 6) < 0) {
+        close(fd);
+        return 1;
+    }
+
+    len = read_u16_be(resp + 4);
+
+    if (len < MB_MIN_LENGTH_FIELD || len > MB_MAX_LENGTH_FIELD) {
+        fprintf(stderr, "invalid MBAP length: %u\n", len);
+        close(fd);
+        return 1;
+    }
+
+    if (recv_exact(fd, resp + 6, len) < 0) {
+        close(fd);
+        return 1;
+    }
+
+    total = 6 + (size_t)len;
+
+    for (size_t i = 0; i < total; i++) {
+        printf("%02X ", resp[i]);
+    }
+    printf("\n");
+
     /* 7. Close the socket. */
     close(fd);
     return 0;
