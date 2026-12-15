@@ -54,6 +54,11 @@ address of the packet.
   is flagged, since that is what ARP spoofing of that IP looks like on a local segment.
   A whitelist of expected master IPs is not enough on its own, since an attacker on the
   same segment can spoof the source IP of a legitimate master.
+- **Request flood** — runs on requests. Flags a source IP that sends more than 50
+  requests within any 1-second window (using the packet's capture time, so it behaves
+  the same on a live interface and on a replayed capture file), which looks like a
+  denial-of-service attempt or a scan rather than a normal poll cycle. Alerts once per
+  window so a sustained flood does not spam one alert per packet.
 
 ## Test server
 
