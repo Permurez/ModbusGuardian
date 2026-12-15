@@ -1,4 +1,7 @@
 # ModbusGuardian
+
+[![CI](https://github.com/Permurez/ModbusGuardian/actions/workflows/ci.yml/badge.svg)](https://github.com/Permurez/ModbusGuardian/actions/workflows/ci.yml)
+
 A lightweight intrusion detection system for Modbus TCP traffic.
 
 ## Targets
@@ -35,6 +38,19 @@ sudo ./build/modbus-guardian --iface lo --port 5020
 ```
 
 Choose exactly one of `--pcap` and `--iface`. The default port is 502.
+
+## Testing
+
+`tests/` holds a self-contained CTest binary covering `mbframe`
+(encoding/decoding, bounds checks) and the detection rules (`detection_rules`,
+`ip_mac_table`, `request_rate_limiter`) directly, with no network or root
+access needed. It runs on every push and pull request via the GitHub Actions
+workflow in `.github/workflows/ci.yml`.
+
+```sh
+cmake --build build --target unit_tests
+ctest --test-dir build --output-on-failure
+```
 
 ## Detection rules
 
