@@ -10,7 +10,8 @@ A lightweight intrusion detection system for Modbus TCP traffic.
   or a capture file, prints every decoded frame and runs the detection rules on every
   packet and request.
 - **mbgen** (`src/mbgen.c`) — Modbus TCP test client. Builds requests with the `mbframe`
-  library (FC01, FC03, FC05, FC06), sends them to a server, and prints the responses as hex.
+  library (FC01, FC03, FC05, FC06, FC15, FC16), sends them to a server, and prints the
+  responses as hex.
 - **mbframe** (`src/mbframe.c`, `include/mbframe.h`) — shared, I/O-free static library
   for building and parsing Modbus TCP frames.
 
