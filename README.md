@@ -36,11 +36,16 @@ Choose exactly one of `--pcap` and `--iface`. The default port is 502.
 
 ## Detection rules
 
-Rules run on requests, that is frames sent to the server port. Each finding is printed
-as a line starting with `ALERT:` and ending with the source address of the packet.
+Each finding is printed as a line starting with `ALERT:` and ending with the source
+address of the packet.
 
-- **Write request** — any request that changes coils or registers
-  (FC05, FC06, FC15, FC16). Reading is harmless, writing changes the process.
+- **Write request** — runs on requests, that is frames sent to the server port. Flags
+  any request that changes coils or registers (FC05, FC06, FC15, FC16). Reading is
+  harmless, writing changes the process.
+- **Malformed frame** — runs on every captured frame, in either direction. Flags a
+  frame whose MBAP length field is outside the valid range, which stops decoding and
+  may indicate a crafted or corrupted packet rather than ordinary TCP segmentation.
+  Also flags a frame whose MBAP protocol ID is not 0, the value Modbus TCP always uses.
 
 ## Test server
 
