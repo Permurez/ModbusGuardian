@@ -8,6 +8,17 @@
 #include "detection_rules.hpp"
 #include "alerts.hpp"
 #include "ip_mac_table.hpp"
+#include "request_rate_limiter.hpp"
+
+// More than this many requests from one IP within FLOOD_WINDOW_SECONDS looks like a flood.
+constexpr int FLOOD_MAX_REQUESTS = 50;
+constexpr double FLOOD_WINDOW_SECONDS = 1.0;
+
+// Converts a pcap packet timestamp to seconds, so the flood window works
+// the same way on a live interface and on a replayed capture file.
+static double timestamp_seconds(const struct timeval& ts) {
+    return static_cast<double>(ts.tv_sec) + static_cast<double>(ts.tv_usec) / 1e6;
+}
 
 
 // A request travels from the client to the server port.
@@ -79,10 +90,14 @@ static void handle_frames(const PacketInfo& info, bool is_request_frame) {
     }
 }
  
-// Persists across packets for the lifetime of the capture.
+// Persist across packets for the lifetime of the capture.
 static IpMacTable& ip_mac_table() {
     static IpMacTable table;
     return table;
+}
+static RequestRateLimiter& request_rate_limiter() {
+    static RequestRateLimiter limiter(FLOOD_MAX_REQUESTS, FLOOD_WINDOW_SECONDS);
+    return limiter;
 }
 
 void packetHandler(u_char* user_data, const struct pcap_pkthdr* pkthdr, const u_char* packet) {
@@ -91,7 +106,12 @@ void packetHandler(u_char* user_data, const struct pcap_pkthdr* pkthdr, const u_
     if (const auto alert = ip_mac_table().check(info.src_ip, info.src_mac)) report_alert(info, *alert);
     // user_data points to the server port (int) passed to pcap_loop in capture_packets.
     const int server_port = *reinterpret_cast<const int*>(user_data);
-    handle_frames(info, is_request(info, server_port));
+    const bool is_request_packet = is_request(info, server_port);
+    if (is_request_packet) {
+        const double now = timestamp_seconds(pkthdr->ts);
+        if (const auto alert = request_rate_limiter().check(info.src_ip, now)) report_alert(info, *alert);
+    }
+    handle_frames(info, is_request_packet);
 }
  
 // Opens a capture source (live interface or pcap file) based on the provided options.
