@@ -46,7 +46,9 @@ address of the packet.
 - **Malformed frame** — runs on every captured frame, in either direction. Flags a
   frame whose MBAP length field is outside the valid range, which stops decoding and
   may indicate a crafted or corrupted packet rather than ordinary TCP segmentation.
-  Also flags a frame whose MBAP protocol ID is not 0, the value Modbus TCP always uses.
+  Also flags a frame whose MBAP protocol ID is not 0, the value Modbus TCP always uses,
+  and a frame whose function code (exception bit aside) is not one this project
+  recognizes, which may indicate protocol fuzzing or a scanner.
 - **ARP spoofing** — runs on every captured packet. Remembers which MAC address each
   source IP was first seen using; a later packet from the same IP but a different MAC
   is flagged, since that is what ARP spoofing of that IP looks like on a local segment.
