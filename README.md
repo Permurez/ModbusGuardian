@@ -39,6 +39,27 @@ sudo ./build/modbus-guardian --iface lo --port 5020
 
 Choose exactly one of `--pcap` and `--iface`. The default port is 502.
 
+## Demo
+
+`docs/modbus-attacks.pcap` (built by `tools/gen_demo_pcap.py`, no network needed)
+has one hand-crafted packet per rule below. Running
+
+```sh
+./build/modbus-guardian --pcap docs/modbus-attacks.pcap --port 5020
+```
+
+prints:
+
+```
+ALERT: Malformed Modbus frame: MBAP length field out of range | Source: 10.0.0.5
+Transaction ID: 2 | Unit ID: 1 | Function: 6 (Write Single Register) | Data bytes: 4 | Address: 5 | Quantity/Value: 1234
+ALERT: Write Single Register request | Transaction ID: 2 | Unit ID: 1 | Address: 5 | Source: 10.0.0.5
+Transaction ID: 3 | Unit ID: 1 | Function: 43 (Unknown) | Data bytes: 0
+ALERT: Unrecognized Modbus function code 43 | Source: 10.0.0.5
+ALERT: Possible ARP spoofing: MAC changed from 02:00:00:00:00:0b to 02:00:00:00:00:0c | Source: 10.0.0.9
+ALERT: Possible flood: more than 50 requests within 1.0s | Source: 10.0.0.20
+```
+
 ## Testing
 
 `tests/` holds a self-contained CTest binary covering `mbframe`
