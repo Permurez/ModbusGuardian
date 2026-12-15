@@ -7,6 +7,7 @@
 #include "packet_parser.hpp"
 #include "detection_rules.hpp"
 #include "alerts.hpp"
+#include "ip_mac_table.hpp"
 
 
 // A request travels from the client to the server port.
@@ -77,9 +78,16 @@ static void handle_frames(const PacketInfo& info, bool is_request_frame) {
     }
 }
  
+// Persists across packets for the lifetime of the capture.
+static IpMacTable& ip_mac_table() {
+    static IpMacTable table;
+    return table;
+}
+
 void packetHandler(u_char* user_data, const struct pcap_pkthdr* pkthdr, const u_char* packet) {
     PacketInfo info;
     if (!parse_packet(packet, pkthdr->caplen, info)) return;
+    if (const auto alert = ip_mac_table().check(info.src_ip, info.src_mac)) report_alert(info, *alert);
     // user_data points to the server port (int) passed to pcap_loop in capture_packets.
     const int server_port = *reinterpret_cast<const int*>(user_data);
     handle_frames(info, is_request(info, server_port));

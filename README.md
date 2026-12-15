@@ -4,10 +4,11 @@ A lightweight intrusion detection system for Modbus TCP traffic.
 ## Targets
 
 - **modbus-guardian** (`src/main.cpp`, `src/packet_parser.cpp`, `src/cli_options.cpp`,
-  `src/detection_rules.cpp`, `src/alerts.cpp`) — passive Modbus TCP sniffer built on
-  libpcap. Locates the Modbus data by reading the IP and TCP header lengths, and checks
-  every read against the captured length. It reads a live interface or a capture file,
-  prints every decoded frame and runs the detection rules on every request.
+  `src/detection_rules.cpp`, `src/alerts.cpp`, `src/ip_mac_table.cpp`) — passive Modbus
+  TCP sniffer built on libpcap. Locates the Modbus data by reading the IP and TCP header
+  lengths, and checks every read against the captured length. It reads a live interface
+  or a capture file, prints every decoded frame and runs the detection rules on every
+  packet and request.
 - **mbgen** (`src/mbgen.c`) — Modbus TCP test client. Builds requests with the `mbframe`
   library (FC01, FC03, FC05, FC06), sends them to a server, and prints the responses as hex.
 - **mbframe** (`src/mbframe.c`, `include/mbframe.h`) — shared, I/O-free static library
@@ -46,6 +47,11 @@ address of the packet.
   frame whose MBAP length field is outside the valid range, which stops decoding and
   may indicate a crafted or corrupted packet rather than ordinary TCP segmentation.
   Also flags a frame whose MBAP protocol ID is not 0, the value Modbus TCP always uses.
+- **ARP spoofing** — runs on every captured packet. Remembers which MAC address each
+  source IP was first seen using; a later packet from the same IP but a different MAC
+  is flagged, since that is what ARP spoofing of that IP looks like on a local segment.
+  A whitelist of expected master IPs is not enough on its own, since an attacker on the
+  same segment can spoof the source IP of a legitimate master.
 
 ## Test server
 
