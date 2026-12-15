@@ -129,3 +129,19 @@ const char *mb_function_name(uint8_t code) {
         default: return "Unknown";
     }
 }
+
+int mb_is_known_function(uint8_t code) {
+    switch (code & ~MB_FC_ERROR_BIT) {
+        case MB_FC_READ_COILS:
+        case MB_FC_READ_DISCRETE_INPUTS:
+        case MB_FC_READ_HOLDING_REGS:
+        case MB_FC_READ_INPUT_REGS:
+        case MB_FC_WRITE_SINGLE_COIL:
+        case MB_FC_WRITE_SINGLE_REG:
+        case MB_FC_WRITE_MULTIPLE_COILS:
+        case MB_FC_WRITE_MULTIPLE_REGS:
+            return 1;
+        default:
+            return 0;
+    }
+}

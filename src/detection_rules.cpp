@@ -37,3 +37,8 @@ std::optional<std::string> check_protocol_id(const MbFrame& frame) {
     if (frame.protocol_id == 0) return std::nullopt;
     return "Malformed Modbus frame: unexpected protocol ID " + std::to_string(frame.protocol_id);
 }
+
+std::optional<std::string> check_unknown_function(const MbFrame& frame) {
+    if (mb_is_known_function(frame.function_code)) return std::nullopt;
+    return "Unrecognized Modbus function code " + std::to_string(static_cast<int>(frame.function_code));
+}

@@ -15,3 +15,7 @@ std::optional<std::string> check_frame_parse_error(int parse_result);
 
 // Flags a frame whose MBAP protocol ID is not 0 (Modbus TCP always uses 0).
 std::optional<std::string> check_protocol_id(const MbFrame& frame);
+
+// Flags a frame whose function code (exception bit aside) is not one of the
+// function codes this project recognizes; may indicate protocol fuzzing.
+std::optional<std::string> check_unknown_function(const MbFrame& frame);

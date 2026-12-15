@@ -93,7 +93,12 @@ int mb_parse_response_header(const uint8_t *buf, size_t len,
  */
 int mb_parse_frame(const uint8_t *buf, size_t len, MbFrame *out);
 
-/* Returns a readable name of a function code; the exception bit is ignored. */
+/* Returns 1 if code, with the exception bit masked off, is one of the
+ * function codes this project recognizes; 0 otherwise. */
+int mb_is_known_function(uint8_t code);
+
+/* Human-readable name of code, or "Unknown" if mb_is_known_function(code) is 0.
+ * The exception bit is ignored. */
 const char *mb_function_name(uint8_t code);
 
 #ifdef __cplusplus
