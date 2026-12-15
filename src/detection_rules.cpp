@@ -27,3 +27,13 @@ std::optional<std::string> check_write_request(const MbFrame& frame) {
     if (!is_write_function(frame.function_code)) return std::nullopt;
     return describe_write(frame);
 }
+
+std::optional<std::string> check_frame_parse_error(int parse_result) {
+    if (parse_result != MB_FRAME_INVALID_LENGTH) return std::nullopt;
+    return "Malformed Modbus frame: MBAP length field out of range";
+}
+
+std::optional<std::string> check_protocol_id(const MbFrame& frame) {
+    if (frame.protocol_id == 0) return std::nullopt;
+    return "Malformed Modbus frame: unexpected protocol ID " + std::to_string(frame.protocol_id);
+}

@@ -66,8 +66,12 @@ static void handle_frames(const PacketInfo& info, bool is_request_frame) {
     while (offset < info.payload_len) {
         MbFrame frame;
         const int size = mb_parse_frame(info.payload + offset, info.payload_len - offset, &frame);
-        if (size <= 0) return;
+        if (size <= 0) {
+            if (const auto alert = check_frame_parse_error(size)) report_alert(info, *alert);
+            return;
+        }
         print_frame(frame, is_request_frame);
+        if (const auto alert = check_protocol_id(frame)) report_alert(info, *alert);
         if (is_request_frame) check_request(info, frame);
         offset += static_cast<size_t>(size);
     }
