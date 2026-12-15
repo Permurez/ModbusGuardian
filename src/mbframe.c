@@ -116,6 +116,69 @@ int mb_build_write_single_coil(uint8_t *buf, size_t buflen, uint16_t tid,
     return (MB_READ_REQ_LEN);
 }
 
+// Writes the MBAP header (6 bytes) + unit id + function code shared by every builder.
+static void fill_header(uint8_t *buf, uint16_t tid, uint16_t length_field, uint8_t uid, uint8_t fc) {
+    buf[0] = (uint8_t)(tid >> 8);
+    buf[1] = (uint8_t)(tid & 0xff);
+    buf[2] = 0;
+    buf[3] = 0;
+    buf[4] = (uint8_t)(length_field >> 8);
+    buf[5] = (uint8_t)(length_field & 0xff);
+    buf[6] = uid;
+    buf[7] = fc;
+}
+
+int mb_build_write_multiple_coils(uint8_t *buf, size_t buflen, uint16_t tid, uint8_t uid,
+                                   uint16_t addr, uint16_t qty, const uint8_t *coils) {
+    if (buf == NULL || coils == NULL) return -1;
+    if (qty < 1 || qty > MB_MAX_WRITE_MULTIPLE_COILS) return -1;
+
+    const uint16_t byte_count = (uint16_t)((qty + 7) / 8);
+    /* length field = unit id + function code + addr + qty + byte count + packed coils */
+    const uint16_t length_field = (uint16_t)(1 + 1 + 2 + 2 + 1 + byte_count);
+    const size_t frame_len = 6u + length_field;
+    if (buflen < frame_len) return -1;
+
+    fill_header(buf, tid, length_field, uid, MB_FC_WRITE_MULTIPLE_COILS);
+    buf[8] = (uint8_t)(addr >> 8);
+    buf[9] = (uint8_t)(addr & 0xff);
+    buf[10] = (uint8_t)(qty >> 8);
+    buf[11] = (uint8_t)(qty & 0xff);
+    buf[12] = (uint8_t)byte_count;
+
+    uint8_t *packed = buf + 13;
+    for (uint16_t i = 0; i < byte_count; i++) packed[i] = 0;
+    for (uint16_t i = 0; i < qty; i++) {
+        if (coils[i]) packed[i / 8] = (uint8_t)(packed[i / 8] | (uint8_t)(1u << (i % 8)));
+    }
+    return (int)frame_len;
+}
+
+int mb_build_write_multiple_regs(uint8_t *buf, size_t buflen, uint16_t tid, uint8_t uid,
+                                  uint16_t addr, uint16_t qty, const uint16_t *values) {
+    if (buf == NULL || values == NULL) return -1;
+    if (qty < 1 || qty > MB_MAX_WRITE_MULTIPLE_REGS) return -1;
+
+    const uint16_t byte_count = (uint16_t)(qty * 2);
+    const uint16_t length_field = (uint16_t)(1 + 1 + 2 + 2 + 1 + byte_count);
+    const size_t frame_len = 6u + length_field;
+    if (buflen < frame_len) return -1;
+
+    fill_header(buf, tid, length_field, uid, MB_FC_WRITE_MULTIPLE_REGS);
+    buf[8] = (uint8_t)(addr >> 8);
+    buf[9] = (uint8_t)(addr & 0xff);
+    buf[10] = (uint8_t)(qty >> 8);
+    buf[11] = (uint8_t)(qty & 0xff);
+    buf[12] = (uint8_t)byte_count;
+
+    uint8_t *data = buf + 13;
+    for (uint16_t i = 0; i < qty; i++) {
+        data[i * 2] = (uint8_t)(values[i] >> 8);
+        data[i * 2 + 1] = (uint8_t)(values[i] & 0xff);
+    }
+    return (int)frame_len;
+}
+
 const char *mb_function_name(uint8_t code) {
     switch (code & ~MB_FC_ERROR_BIT) {
         case MB_FC_READ_COILS: return "Read Coils";

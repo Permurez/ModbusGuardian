@@ -34,6 +34,10 @@ extern "C" {
 #define MB_MIN_LENGTH_FIELD 2
 #define MB_MAX_LENGTH_FIELD 254
 
+/* Modbus spec limits on how many coils/registers one FC15/FC16 request may write. */
+#define MB_MAX_WRITE_MULTIPLE_COILS 1968
+#define MB_MAX_WRITE_MULTIPLE_REGS 123
+
 /* Special results of mb_parse_frame. */
 #define MB_FRAME_INCOMPLETE 0
 #define MB_FRAME_INVALID_LENGTH (-1)
@@ -71,6 +75,29 @@ int mb_build_write_single_reg(uint8_t *buf, size_t buflen, uint16_t tid,
 /* Build a Write Single Coil (FC 05) request; on is sent as 0xFF00, off as 0x0000. */
 int mb_build_write_single_coil(uint8_t *buf, size_t buflen, uint16_t tid,
                                uint8_t uid, uint16_t addr, int on);
+/**
+ * Build a Write Multiple Coils (FC 15) request.
+ *
+ * @param coils  Array of qty values, one per coil starting at addr; a coil is
+ *               set if its entry is nonzero. Packed into bits on the wire.
+ * @param qty    Number of coils in coils; 1..MB_MAX_WRITE_MULTIPLE_COILS.
+ *
+ * @return Number of bytes written to buf, or a negative value on invalid
+ *         input or if buf is too small.
+ */
+int mb_build_write_multiple_coils(uint8_t *buf, size_t buflen, uint16_t tid, uint8_t uid,
+                                   uint16_t addr, uint16_t qty, const uint8_t *coils);
+/**
+ * Build a Write Multiple Registers (FC 16) request.
+ *
+ * @param values  Array of qty register values starting at addr.
+ * @param qty     Number of registers in values; 1..MB_MAX_WRITE_MULTIPLE_REGS.
+ *
+ * @return Number of bytes written to buf, or a negative value on invalid
+ *         input or if buf is too small.
+ */
+int mb_build_write_multiple_regs(uint8_t *buf, size_t buflen, uint16_t tid, uint8_t uid,
+                                  uint16_t addr, uint16_t qty, const uint16_t *values);
 /**
  * Parse the MBAP header of a Modbus TCP response and extract key fields.
  *
