@@ -73,6 +73,7 @@ static void handle_frames(const PacketInfo& info, bool is_request_frame) {
         }
         print_frame(frame, is_request_frame);
         if (const auto alert = check_protocol_id(frame)) report_alert(info, *alert);
+        if (const auto alert = check_unknown_function(frame)) report_alert(info, *alert);
         if (is_request_frame) check_request(info, frame);
         offset += static_cast<size_t>(size);
     }
