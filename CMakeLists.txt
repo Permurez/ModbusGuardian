@@ -23,3 +23,14 @@ add_executable(modbus-guardian src/main.cpp src/packet_parser.cpp src/cli_option
                src/request_rate_limiter.cpp)
 target_link_libraries(modbus-guardian PRIVATE mbframe pcap)
 target_compile_options(modbus-guardian PRIVATE -Wall -Wextra -Wpedantic -g)
+
+# Unit tests for the pure, network-free logic: mbframe plus modbus-guardian's
+# detection rules. No pcap/root needed, so these run in CI on every push.
+enable_testing()
+add_executable(unit_tests tests/main.cpp tests/test_mbframe.cpp tests/test_detection_rules.cpp
+                tests/test_ip_mac_table.cpp tests/test_request_rate_limiter.cpp
+                src/detection_rules.cpp src/ip_mac_table.cpp src/request_rate_limiter.cpp)
+target_include_directories(unit_tests PRIVATE tests)
+target_link_libraries(unit_tests PRIVATE mbframe)
+target_compile_options(unit_tests PRIVATE -Wall -Wextra -Wpedantic -g)
+add_test(NAME unit_tests COMMAND unit_tests)
